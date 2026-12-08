@@ -1,2 +1,2 @@
-serato-tools==3.5.3
+serato-tools>=7.1,<8
 windows-curses; sys_platform == "win32"

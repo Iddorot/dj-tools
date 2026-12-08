@@ -176,8 +176,6 @@ def pick_crates(paths, preselected=()):
 
 
 if __name__ == "__main__":
-    from pathlib import Path
+    from serato_tools.library import Library
 
-    folder = Path.home() / "Music" / "_Serato_" / "Subcrates"
-    crates = [f.stem for f in folder.glob("*.crate")]
-    print(pick_crates(crates))
+    print(pick_crates([f.stem for f in Library().crate_files]))

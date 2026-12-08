@@ -1,66 +1,76 @@
-import io
+import logging
 import string
-import subprocess
-from contextlib import redirect_stdout
 from pathlib import Path
 
 from serato_tools.crate import Crate
+from serato_tools.library import Library, split_crate_name
+from serato_tools.usb_export import copy_crates_to_usb
 
 from crate_picker import pick_crates
 
 EXCLUDED_CRATES = {"recorded"}  # lowercase for case-insensitive comparison
+SMART_SUFFIX = " (smart)"
 
 
-def get_crate_paths() -> list[str]:
-    """Return crate names from the local Serato library, e.g. 'Bodiem666%%#UKG%%2-Step'."""
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        Crate.list_dir()
-
-    paths = []
-    for line in buf.getvalue().splitlines():
-        if not (line := line.strip()):
+def get_crate_files(library: Library) -> dict[str, Path]:
+    """Map each crate's tree path, e.g. 'Bodiem666%%#UKG%%2-Step', to its file. Smart crates are marked."""
+    crates = {}
+    for file in library.crate_files:
+        if file.stem.lower() in EXCLUDED_CRATES:
             continue
-        name = Path(line).stem
-        if name.lower() not in EXCLUDED_CRATES:
-            paths.append(name)
-    return paths
+        # smart crates use their own separator; normalize so they share the picker's tree
+        path = Crate.SUBCRATE_SEPARATOR.join(split_crate_name(file.stem))
+        if file.suffix != Crate.EXTENSION:
+            path += SMART_SUFFIX
+        crates[path] = file
+    return crates
 
 
-def to_matchers(crate_paths: list[str]) -> list[str]:
-    """A parent's matcher also matches its subcrates, since their names contain it."""
-    return [f"*{p.replace('%%', ' ')}*" for p in crate_paths]
+def expand_selection(selected: list[str], crates: dict[str, Path]) -> list[Path]:
+    """A ticked parent stands for itself and every subcrate under it."""
+    sep = Crate.SUBCRATE_SEPARATOR
+    return [file for path, file in crates.items()
+            if any(path == s or path.startswith(s + sep) for s in selected)]
 
 
-def validate_drive(letter: str) -> str:
+def validate_drive(letter: str) -> Path:
     """Uppercase and verify the drive exists, listing available drives if not."""
     letter = letter.upper()
-    if not Path(f"{letter}:\\").exists():
+    if not (drive := Path(f"{letter}:\\")).exists():
         available = [l for l in string.ascii_uppercase if Path(f"{l}:\\").exists()]
         raise SystemExit(f"Drive {letter}: not found. Available drives: {', '.join(available)}")
-    return letter
+    return drive
 
 
-def run_export(drive: str, root_crate: str, crate_paths: list[str]) -> None:
-    cmd = ["serato_usb_export", "--drive", drive, "--crate_matcher", *to_matchers(crate_paths),
-           f"--root_crate={root_crate}"]
-
-    print("\nRunning command:")
-    print(" ".join(cmd), "\n")
-    subprocess.run(cmd, check=True)
+def ask_yes_no(prompt: str) -> bool:
+    return input(f"{prompt} [y/N]: ").strip().lower() in ("y", "yes")
 
 
 if __name__ == "__main__":
-    selected = pick_crates(get_crate_paths())
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+    library = Library()
+    crates = get_crate_files(library)
+    selected = pick_crates(list(crates))
     if selected is None:
         raise SystemExit("Cancelled.")
     if not selected:
         raise SystemExit("No crates selected.")
 
+    crate_files = expand_selection(selected, crates)
     print("Exporting:", *(f"  {p.replace('%%', ' > ')}" for p in selected), sep="\n")
 
     while not (root_crate := input("\nRoot crate name (required): ").strip()):
         print("Please enter a non-empty root crate name.")
 
     drive = validate_drive(input("USB drive letter (default: D): ").strip() or "D")
-    run_export(drive=drive, root_crate=root_crate, crate_paths=selected)
+    delete_unused = ask_yes_no("Delete tracks on the drive that are no longer in the exported crates?")
+
+    copy_crates_to_usb(
+        crate_files,
+        library=library,
+        dest_drive_root=drive,
+        dest_root_crate=root_crate,
+        delete_unused_tracks=delete_unused,
+    )
+    print("\nDone.")

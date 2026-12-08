@@ -1,11 +1,11 @@
 # Serato Crate Export Script
 
-This script exports selected Serato crates to a USB drive using `serato_tools` and its `serato_usb_export` CLI. You choose the crates from an interactive tree in the terminal.
+This script exports selected Serato crates to a USB drive using [`serato-tools`](https://pypi.org/project/serato-tools/). You choose the crates from an interactive tree in the terminal.
 
 ## Requirements
 
 - Python 3.12+
-- serato-tools 3.5.3 (reads your crates and provides the `serato_usb_export` command)
+- serato-tools 7.x (reads your library and does the export)
 - windows-curses (Windows only, for the crate picker)
 
 Install them with:
@@ -14,8 +14,6 @@ Install them with:
 pip install -r requirements.txt
 ```
 
-`serato-tools` is pinned to 3.5.3 because newer versions changed the API this script uses (`Crate.list_dir` was removed and `--crate_matcher` became `--crates`).
-
 ## Files
 
 - `export.py` is the main script.
@@ -23,11 +21,17 @@ pip install -r requirements.txt
 
 ## What the script does
 
-1. Reads all available `.crate` files from your Serato library.
+1. Reads your crates and smart crates from your Serato library (`~/Music/_Serato_`).
 2. Filters out unwanted crates (e.g. `Recorded`).
-3. Shows your crates as a tree so you can pick which ones to export.
+3. Shows your crates as a tree so you can pick which ones to export. Smart crates are marked `(smart)`.
 4. Checks that the USB drive exists. If it doesn't, it lists the drives it can see and exits.
-5. Runs `serato_usb_export` with the selected crates, exporting them to your USB drive under the root crate you named.
+5. Exports the selected crates to the drive, inside the root crate you named:
+   - Every track is copied into one `Tracks` folder on the drive, with a progress bar. Tracks already on the drive and unchanged are skipped, so re-exporting is fast.
+   - Serato Stems files next to a track are copied with it.
+   - Smart crates become regular crates holding their current tracks, since Serato can't use smart crates on a drive.
+   - Your crate order and collapsed crates carry over.
+   - The drive's crates and database are replaced with the export. Its `History` is kept.
+   - Missing track files are skipped and logged.
 
 ## Usage
 
@@ -40,8 +44,9 @@ python export.py
 2. Pick your crates in the tree, then press **Enter**.
 3. Enter the root crate name when prompted (required).
 4. Enter the USB drive letter when prompted (press Enter for `D`).
+5. Choose whether to delete tracks on the drive that are no longer in any exported crate (default: no).
 
-The script lists the crates it will export, then prints the `serato_usb_export` command before running it.
+You can run it while Serato is open, but it exports the library as Serato last saved it.
 
 ### Crate picker keys
 
@@ -64,4 +69,4 @@ A crate shows `[x]` when it and everything under it are selected, and `[~]` when
 - Ticking a parent crate exports all of its subcrates too.
 - The script **excludes** the `Recorded` crate automatically.
 - To skip more crates (e.g. `Serato Stems`), add their names in lowercase to `EXCLUDED_CRATES` at the top of `export.py`.
-- You can try the picker on its own with `python crate_picker.py`. It reads crates from `~/Music/_Serato_/Subcrates` and prints what you selected.
+- You can try the picker on its own with `python crate_picker.py`. It lists your library's crates and prints what you selected.
