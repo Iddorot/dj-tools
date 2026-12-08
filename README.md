@@ -2,7 +2,7 @@
 
 A small collection of utilities for working with DJ software.
 
-- `mixxx-tracklist-extractor/` – export a tracklist from Mixxx's history playlist.
-- `serato-crates-usb-export/` – export Serato crates to a USB drive and copy the `_Serato_` folder.
+- `mixxx-tracklist-extractor/` – export a set's tracklist from Mixxx's listening history to a text file.
+- `serato-crates-usb-export/` – pick Serato crates from an interactive tree and export them to a USB drive.
 
 See each subdirectory for more details.

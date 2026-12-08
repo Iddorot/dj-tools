@@ -31,7 +31,8 @@ pip install windows-curses
 1. Reads all available `.crate` files from your Serato library.
 2. Filters out unwanted crates (e.g. `Recorded`).
 3. Shows your crates as a tree so you can pick which ones to export.
-4. Runs `serato_usb_export` with the selected crates, exporting them to your USB drive.
+4. Checks that the USB drive exists. If it doesn't, it lists the drives it can see and exits.
+5. Runs `serato_usb_export` with the selected crates, exporting them to your USB drive under the root crate you named.
 
 ## Usage
 
@@ -45,7 +46,7 @@ python export.py
 3. Enter the root crate name when prompted (required).
 4. Enter the USB drive letter when prompted (press Enter for `D`).
 
-The script prints the command it runs and reports when the `_Serato_` folder has been copied.
+The script lists the crates it will export, then prints the `serato_usb_export` command before running it.
 
 ### Crate picker keys
 
