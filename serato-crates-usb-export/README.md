@@ -1,25 +1,20 @@
 # Serato Crate Export Script
 
-This script exports selected Serato crates to a USB drive using `serato_tools` and the `serato_usb_export` CLI. You choose the crates from an interactive tree in the terminal.
+This script exports selected Serato crates to a USB drive using `serato_tools` and its `serato_usb_export` CLI. You choose the crates from an interactive tree in the terminal.
 
 ## Requirements
 
-- Python 3.9+
-- serato-tools (for crate handling)
-- serato-usb-export (the CLI tool)
+- Python 3.12+
+- serato-tools 3.5.3 (reads your crates and provides the `serato_usb_export` command)
 - windows-curses (Windows only, for the crate picker)
 
 Install them with:
 
 ```bash
-pip install serato-tools serato-usb-export
+pip install -r requirements.txt
 ```
 
-On Windows, also run:
-
-```bash
-pip install windows-curses
-```
+`serato-tools` is pinned to 3.5.3 because newer versions changed the API this script uses (`Crate.list_dir` was removed and `--crate_matcher` became `--crates`).
 
 ## Files
 
